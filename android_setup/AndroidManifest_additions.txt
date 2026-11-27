@@ -1,0 +1,14 @@
+Add these inside <manifest> in android/app/src/main/AndroidManifest.xml (above <application>):
+
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+
+Do NOT add ACCESS_BACKGROUND_LOCATION: the app only collects while its foreground-service notification is showing,
+which keeps the Google Play review simple. (Play Console "foreground service" declaration: type "location".)
+
+In android/app/build.gradle(.kts): minSdk must be >= 23 (set minSdk = 23), compileSdk = 34 or higher.

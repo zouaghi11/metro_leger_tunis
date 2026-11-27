@@ -1,0 +1,38 @@
+name: metro_leger_live
+description: Passive crowdsourced live tracker for the Tunis Light Rail (Metro Leger) - lines 3, 4 and 5.
+publish_to: "none"
+version: 0.3.0+3
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+  supabase_flutter: ^2.8.0
+  flutter_map: ^8.0.0
+  vector_map_tiles: ^9.0.0-beta.9
+  vector_map_tiles_pmtiles: ^1.5.2   # offline-friendly vector basemap from ONE .pmtiles file hosted by you
+  latlong2: ^0.9.1
+  geolocator: ^13.0.2
+  permission_handler: ^11.3.1
+  provider: ^6.1.2
+  shared_preferences: ^2.3.2
+  url_launcher: ^6.3.1
+  google_fonts: ^6.2.1
+  flutter_dotenv: ^6.0.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  generate: false
+  assets:
+    - .env
+
