@@ -202,36 +202,6 @@ class _MapScreenState extends State<MapScreen>
     _fittedLine = lineId;
   }
 
-  static const _calmBasemap = false;
-
-  /// Colour matrix that keeps `sat` of the original saturation (1 = unchanged, 0 = grey).
-  static List<double> _calm(double sat) {
-    const r = 0.2126, g = 0.7152, b = 0.0722;
-    final i = 1 - sat;
-    return <double>[
-      r * i + sat,
-      g * i,
-      b * i,
-      0,
-      0,
-      r * i,
-      g * i + sat,
-      b * i,
-      0,
-      0,
-      r * i,
-      g * i,
-      b * i + sat,
-      0,
-      0,
-      0,
-      0,
-      0,
-      1,
-      0,
-    ];
-  }
-
   // ------------------------------------------------------------------ build
   @override
   Widget build(BuildContext context) {

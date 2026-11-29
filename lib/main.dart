@@ -27,7 +27,7 @@ Future<void> main() async {
     debugPrint('UNHANDLED: $error');
     return false;
   };
-  await Supabase.initialize(url: Config.supabaseUrl, anonKey: Config.supabaseKey);
+  await Supabase.initialize(url: Config.supabaseUrl, publishableKey: Config.supabaseKey);
   final sb = Supabase.instance.client;
 
   final app = AppState();
