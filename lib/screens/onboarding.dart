@@ -126,7 +126,6 @@ class PermissionIntroScreen extends StatelessWidget {
                   final p = await Geolocator.requestPermission();
                   app.setPermissionExplained(true);
                   if (p == LocationPermission.whileInUse || p == LocationPermission.always) {
-                    app.setShare(true);
                     locationTick.value++;
                   }
                 },

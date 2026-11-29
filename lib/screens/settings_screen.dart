@@ -71,9 +71,10 @@ class SettingsScreen extends StatelessWidget {
             tile(
               title: app.t('share_title'), sub: app.t('share_sub'),
               trailing: Switch.adaptive(
-                value: tele.state != SenderState.off,
+                value: app.shareEnabled,
                 onChanged: (v) async {
                   if (v) {
+                    app.setShare(true);
                     final ok = await tele.start();
                     if (!ok && tele.message == 'perm_denied') await onNeedPermission();
                     if (!ok && tele.message != null && tele.message != 'perm_denied' && context.mounted) {

@@ -77,14 +77,15 @@ const _s = <String, Map<String, String>>{
 
   // sharing
   'sh_off': {'fr': 'Partager', 'ar': 'شارك', 'en': 'Share'},
+  'sh_enabled': {'fr': 'Partage activé', 'ar': 'المشاركة مفعّلة', 'en': 'Sharing enabled'},
   'sh_wait': {'fr': 'En attente de station', 'ar': 'بانتظار محطة', 'en': 'Waiting for a station'},
   'sh_on': {'fr': 'Partage actif', 'ar': 'المشاركة نشطة', 'en': 'Sharing'},
   'sh_paused': {'fr': 'En pause', 'ar': 'متوقفة مؤقتًا', 'en': 'Paused'},
   'share_title': {'fr': 'Partager mon trajet (anonyme)', 'ar': 'شارك رحلتي (مجهول)', 'en': 'Share my trip (anonymous)'},
   'share_sub': {
-    'fr': 'Seulement quand vous êtes dans le métro. Désactivé par défaut.',
-    'ar': 'فقط عندما تكون في المترو. متوقف افتراضيًا.',
-    'en': 'Only when you are on the metro. Off by default.'
+    'fr': 'Votre position est partagée sans nom pendant vos trajets.',
+    'ar': 'يُشارك موقعك بدون اسم أثناء رحلتك.',
+    'en': 'Your position is shared anonymously while you ride.'
   },
   'sent_points': {'fr': 'points envoyés', 'ar': 'نقطة مرسلة', 'en': 'points sent'},
   'research': {'fr': 'Aider la recherche (30 jours)', 'ar': 'دعم البحث (30 يومًا)', 'en': 'Help research (30 days)'},
@@ -161,21 +162,26 @@ const _s = <String, Map<String, String>>{
 
   // first-launch notice
   'consent_title': {'fr': 'Avant de commencer', 'ar': 'قبل أن نبدأ', 'en': 'Before you start'},
+  'consent_share_default': {
+    'fr': 'Le partage est activé par défaut : pendant vos trajets, votre téléphone partage sa position de façon anonyme. Vous pouvez le désactiver à tout moment avec le bouton Partager sur la carte ou dans les réglages.',
+    'ar': 'المشاركة مفعّلة افتراضيًا: أثناء رحلتك، يشارك هاتفك موقعه بشكل مجهول. يمكنك إيقافها في أي وقت من زر المشاركة على الخريطة أو من الإعدادات.',
+    'en': "Sharing is ON by default: while you ride, your phone anonymously shares its position. You can turn it off any time in the map's Share button or in Settings."
+  },
   'consent_body': {
     'fr': 'Cette appli montre où sont les métros des lignes 3, 4 et 5.\n\n'
-        'Si vous activez le partage, votre téléphone envoie sa position, de façon anonyme (sans nom, sans compte), seulement quand vous êtes dans le métro. '
+        'Votre téléphone envoie sa position de façon anonyme (sans nom, sans compte), seulement quand vous êtes dans le métro. '
         'Ces points sont effacés au bout de 30 minutes. Seules des statistiques sans nom sont gardées (heures de passage aux stations).\n\n'
-        'Le partage est désactivé au départ. Vous pouvez l\'arrêter et effacer vos données dans Réglages.\n\n'
+        '{share_default} Vous pouvez aussi effacer vos données dans Réglages.\n\n'
         'Les informations sont des estimations, pas des infos officielles.',
     'ar': 'يعرض هذا التطبيق مكان المترو على الخطوط 3 و4 و5.\n\n'
-        'إذا فعّلت المشاركة، يرسل هاتفك موقعه بشكل مجهول (بدون اسم أو حساب) وفقط عندما تكون في المترو. '
+        'يرسل هاتفك موقعه بشكل مجهول (بدون اسم أو حساب) وفقط عندما تكون في المترو. '
         'تُحذف هذه النقاط بعد 30 دقيقة، ولا نحتفظ إلا بإحصاءات بلا أسماء (أوقات المرور بالمحطات).\n\n'
-        'المشاركة متوقفة في البداية. يمكنك إيقافها وحذف بياناتك من الإعدادات.\n\n'
+        '{share_default} ويمكنك أيضًا حذف بياناتك من الإعدادات.\n\n'
         'المعلومات تقديرية وليست رسمية.',
     'en': 'This app shows where the metros are on lines 3, 4 and 5.\n\n'
-        'If you turn sharing on, your phone sends its position anonymously (no name, no account), only while you are on the metro. '
+        'Your phone sends its position anonymously (no name, no account), only while you are on the metro. '
         'These points are deleted after 30 minutes. Only statistics without names are kept (times trains pass stations).\n\n'
-        'Sharing is off at the start. You can stop it and erase your data in Settings.\n\n'
+        '{share_default} You can also erase your data in Settings.\n\n'
         'The information is an estimate, not official.'
   },
   'accept': {'fr': 'J\'ai compris', 'ar': 'فهمت', 'en': 'I understand'},
@@ -189,4 +195,12 @@ const _s = <String, Map<String, String>>{
   },
 };
 
-String tr(String lang, String key) => _s[key]?[lang] ?? _s[key]?['en'] ?? key;
+String tr(String lang, String key) {
+  final value = _s[key]?[lang] ?? _s[key]?['en'] ?? key;
+  if (key == 'consent_body') {
+    final shareDefault = _s['consent_share_default']?[lang] ??
+        _s['consent_share_default']!['en']!;
+    return value.replaceAll('{share_default}', shareDefault);
+  }
+  return value;
+}

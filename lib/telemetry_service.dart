@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -20,7 +20,11 @@ class TelemetryService extends ChangeNotifier {
   final SupabaseClient sb;
   final DataService data;
   final AppState app;
-  TelemetryService(this.sb, this.data, this.app);
+  TelemetryService(this.sb, this.data, this.app) {
+    app.addListener(_scheduleAutoStart);
+    locationTick.addListener(_scheduleAutoStart);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scheduleAutoStart());
+  }
 
   SenderState state = SenderState.off;
   String? message; // last user-facing problem (translation key)
@@ -33,6 +37,33 @@ class TelemetryService extends ChangeNotifier {
   String _lastActivity = 'unknown';
   DateTime? _farSince;
   bool _flushing = false;
+  bool _checkingAutoStart = false;
+  Future<bool>? _startFuture;
+
+  void _scheduleAutoStart() {
+    if (!app.consentAccepted || !app.shareEnabled ||
+        state != SenderState.off || _checkingAutoStart) {
+      return;
+    }
+    unawaited(_startIfPermitted());
+  }
+
+  Future<void> _startIfPermitted() async {
+    if (_checkingAutoStart || state != SenderState.off ||
+        !app.consentAccepted || !app.shareEnabled) {
+      return;
+    }
+    _checkingAutoStart = true;
+    try {
+      final permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.whileInUse ||
+          permission == LocationPermission.always) {
+        await start();
+      }
+    } finally {
+      _checkingAutoStart = false;
+    }
+  }
 
   // ---------------------------------------------------------------- auth
   Future<void> ensureSession() async {
@@ -56,15 +87,30 @@ class TelemetryService extends ChangeNotifier {
 
   // ---------------------------------------------------------------- start / stop
   Future<bool> start() async {
+    final pending = _startFuture;
+    if (pending != null) return pending;
+    if (!app.consentAccepted || !app.shareEnabled) return false;
+    final future = _startIfAllowed();
+    _startFuture = future;
+    try {
+      return await future;
+    } finally {
+      if (identical(_startFuture, future)) _startFuture = null;
+    }
+  }
+
+  Future<bool> _startIfAllowed() async {
     message = null;
     if (!await Geolocator.isLocationServiceEnabled()) { message = 'gps_off'; notifyListeners(); return false; }
-    var perm = await Geolocator.checkPermission();
-    if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
-    if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+    final permission = await Geolocator.checkPermission();
+    if (permission != LocationPermission.whileInUse &&
+        permission != LocationPermission.always) {
       message = 'perm_denied'; notifyListeners(); return false;
     }
+    if (!app.consentAccepted || !app.shareEnabled) return false;
     await Permission.notification.request(); // Android 13+: needed to show the foreground-service notification
     try { await ensureSession(); await _rotateIfOld(); } catch (e) { message = 'offline'; notifyListeners(); return false; }
+    if (!app.consentAccepted || !app.shareEnabled) return false;
 
     final settings = AndroidSettings(
       accuracy: LocationAccuracy.best,
@@ -82,7 +128,6 @@ class TelemetryService extends ChangeNotifier {
     _flushTimer?.cancel();
     _flushTimer = Timer.periodic(Config.flushEvery, (_) => _flush());
     state = SenderState.waitingForStation;
-    app.setShare(true);
     notifyListeners();
     return true;
   }
@@ -99,7 +144,10 @@ class TelemetryService extends ChangeNotifier {
 
   // ---------------------------------------------------------------- position handling
   void _onPosition(Position p) {
-    if (state == SenderState.off || state == SenderState.paused) return;
+    if (state == SenderState.off || state == SenderState.paused ||
+        !app.consentAccepted || !app.shareEnabled) {
+      return;
+    }
     if (p.accuracy.isNaN || p.accuracy > Config.maxAccuracyM) return;
     final here = LatLng(p.latitude, p.longitude);
     final speed = (p.speed.isNaN || p.speed < 0) ? 0.0 : p.speed;
@@ -174,10 +222,24 @@ class TelemetryService extends ChangeNotifier {
 
   // ---------------------------------------------------------------- upload
   Future<void> _flush() async {
-    if (_flushing || _buf.isEmpty) return;
+    if (_flushing || _buf.isEmpty ||
+        !app.consentAccepted || !app.shareEnabled) {
+      return;
+    }
     _flushing = true;
     try {
+      final permission = await Geolocator.checkPermission();
+      if (permission != LocationPermission.whileInUse &&
+          permission != LocationPermission.always) {
+        return;
+      }
+      if (!app.consentAccepted || !app.shareEnabled) {
+        return;
+      }
       await _rotateIfOld();
+      if (!app.consentAccepted || !app.shareEnabled) {
+        return;
+      }
       final batch = _buf.take(Config.batchMax).toList();
       final res = await sb.rpc('ingest_telemetry', params: {'payload': batch});
       _buf.removeRange(0, batch.length);
@@ -224,6 +286,8 @@ class TelemetryService extends ChangeNotifier {
 
   @override
   void dispose() {
+    app.removeListener(_scheduleAutoStart);
+    locationTick.removeListener(_scheduleAutoStart);
     _sub?.cancel();
     _flushTimer?.cancel();
     super.dispose();

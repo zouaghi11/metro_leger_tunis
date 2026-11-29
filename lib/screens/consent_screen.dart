@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import '../app_state.dart';
 import '../theme.dart';
 
-/// First launch: plain-language privacy notice. Sharing stays OFF; this only acknowledges the notice.
+/// First launch: plain-language privacy notice; accepting it grants consent to sharing.
 class ConsentScreen extends StatelessWidget {
   const ConsentScreen({super.key});
 

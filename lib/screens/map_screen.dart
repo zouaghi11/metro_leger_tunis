@@ -914,24 +914,20 @@ class _SharePill extends StatelessWidget {
     final app = context.watch<AppState>();
     final tele = context.watch<TelemetryService>();
     final t = Tok.of(context);
-    final (label, dot, icon) = switch (tele.state) {
-      SenderState.off => (
-          app.t('sh_off'),
-          t.inkFaint,
-          Icons.sensors_off_rounded
-        ),
-      SenderState.waitingForStation => (
-          app.t('sh_wait'),
-          t.warn,
-          Icons.sensors_rounded
-        ),
-      SenderState.sending => (app.t('sh_on'), t.ok, Icons.sensors_rounded),
-      SenderState.paused => (
-          app.t('sh_paused'),
-          t.warn,
-          Icons.pause_circle_outline_rounded
-        ),
-    };
+    final (label, dot, icon) = !app.shareEnabled
+        ? (app.t('sh_off'), t.inkFaint, Icons.sensors_off_rounded)
+        : switch (tele.state) {
+            SenderState.off =>
+              (app.t('sh_enabled'), t.warn, Icons.sensors_rounded),
+            SenderState.waitingForStation =>
+              (app.t('sh_wait'), t.warn, Icons.sensors_rounded),
+            SenderState.sending => (app.t('sh_on'), t.ok, Icons.sensors_rounded),
+            SenderState.paused => (
+                app.t('sh_paused'),
+                t.warn,
+                Icons.pause_circle_outline_rounded
+              ),
+          };
     return Semantics(
       button: true,
       label: app.t('share_title'),
@@ -939,7 +935,8 @@ class _SharePill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         blurEnabled: false,
         onTap: () async {
-          if (tele.state == SenderState.off) {
+          if (!app.shareEnabled) {
+            app.setShare(true);
             final ok = await tele.start();
             if (!ok && context.mounted) {
               if (tele.message == 'perm_denied') {

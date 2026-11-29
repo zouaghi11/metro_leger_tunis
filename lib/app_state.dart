@@ -10,7 +10,7 @@ class AppState extends ChangeNotifier {
   SharedPreferences? _p;
   String lang = 'fr';
   bool consentAccepted = false;
-  bool shareEnabled = false;
+  bool shareEnabled = true;
   bool researchConsent = false;
   bool showEstimated = true;      // timetable-only trains: shown by default, drawn faint with a ring (they are estimates)
   bool reduceEffects = false;     // 'light mode': no blur, no vector basemap (for slow phones)
@@ -23,7 +23,7 @@ class AppState extends ChangeNotifier {
     final p = _p = await SharedPreferences.getInstance();
     lang = p.getString('lang') ?? 'fr';
     consentAccepted = p.getBool('consent') ?? false;
-    shareEnabled = p.getBool('share') ?? false;
+    shareEnabled = p.getBool('share2') ?? true;
     researchConsent = p.getBool('research') ?? false;
     showEstimated = p.getBool('est2') ?? true;
     reduceEffects = p.getBool('lite') ?? false;
@@ -45,7 +45,7 @@ class AppState extends ChangeNotifier {
 
   void setLang(String l) { lang = l; _p?.setString('lang', l); notifyListeners(); }
   void acceptConsent() { consentAccepted = true; _p?.setBool('consent', true); notifyListeners(); }
-  void setShare(bool v) { shareEnabled = v; _p?.setBool('share', v); notifyListeners(); }
+  void setShare(bool v) { shareEnabled = v; _p?.setBool('share2', v); notifyListeners(); }
   void setResearch(bool v) { researchConsent = v; _p?.setBool('research', v); notifyListeners(); }
   void setShowEstimated(bool v) { showEstimated = v; _p?.setBool('est2', v); notifyListeners(); }
   void setReduceEffects(bool v) { reduceEffects = v; _p?.setBool('lite', v); notifyListeners(); }
