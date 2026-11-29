@@ -144,7 +144,7 @@ const _s = <String, Map<String, String>>{
     'ar': 'مجهول: بدون اسم أو حساب. يُرسل فقط داخل المترو.',
     'en': 'Anonymous: no name, no account. Sent only on the metro.'
   },
-  'perm_allow': {'fr': 'Autoriser la position', 'ar': 'السماح بالموقع', 'en': 'Allow location'},
+  'perm_allow': {'fr': 'Autoriser', 'ar': 'السماح', 'en': 'Allow'},
   'perm_blocked': {
     'fr': 'La position est bloquée. Ouvrez les réglages et autorisez-la.',
     'ar': 'الموقع محظور. افتح الإعدادات واسمح به.',

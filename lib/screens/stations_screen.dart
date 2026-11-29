@@ -79,9 +79,24 @@ class StationsScreen extends StatelessWidget {
             if (stations.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
-                child: Center(child: data.online
-                    ? const CircularProgressIndicator.adaptive()
-                    : Text(app.t('offline_banner'), style: TextStyle(color: t.inkSoft))),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Image.asset(
+                        'assets/textures/empty_state.png',
+                        width: 180,
+                        height: 180,
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+                      ),
+                      const SizedBox(height: 16),
+                      data.online
+                          ? const CircularProgressIndicator.adaptive()
+                          : Text(app.t('offline_banner'), style: TextStyle(color: t.inkSoft)),
+                    ],
+                  ),
+                ),
               )
             else
               SliverPadding(

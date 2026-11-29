@@ -6,10 +6,12 @@ import '../ui/glass.dart';
 import '../ui/sheets.dart';
 import '../ui/tokens.dart';
 
-/// Hero icon on a glass disc
+/// Hero icon or custom image on a glass disc
 class _Hero extends StatelessWidget {
-  final IconData icon;
-  const _Hero(this.icon);
+  final IconData? icon;
+  final String? imageAsset;
+  const _Hero({this.icon, this.imageAsset}) : assert(icon != null || imageAsset != null);
+
   @override
   Widget build(BuildContext context) {
     final t = Tok.of(context);
@@ -18,10 +20,15 @@ class _Hero extends StatelessWidget {
       child: Glass(
         radius: 56, blur: 20,
         child: Center(
-          child: ShaderMask(
-            shaderCallback: (r) => LinearGradient(colors: [t.accent, const Color(0xFF3B82F6)]).createShader(r),
-            child: Icon(icon, size: 56, color: Colors.white),
-          ),
+          child: imageAsset != null
+              ? ClipRRect(
+                  borderRadius: BorderRadius.circular(56),
+                  child: Image.asset(imageAsset!, width: 72, height: 72, fit: BoxFit.contain),
+                )
+              : ShaderMask(
+                  shaderCallback: (r) => LinearGradient(colors: [t.accent, const Color(0xFF3B82F6)]).createShader(r),
+                  child: Icon(icon, size: 56, color: Colors.white),
+                ),
         ),
       ),
     );
@@ -59,7 +66,7 @@ class ConsentScreen extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _langPicker(context, app),
               const SizedBox(height: 26),
-              const _Hero(Icons.tram_rounded),
+              const _Hero(imageAsset: 'assets/icon/app_icon.png'),
               const SizedBox(height: 22),
               Text(app.t('app_name'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: t.accent)),
               const SizedBox(height: 6),
@@ -99,7 +106,7 @@ class PermissionIntroScreen extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _langPicker(context, app),
               const Spacer(),
-              const _Hero(Icons.my_location_rounded),
+              const _Hero(icon: Icons.my_location_rounded),
               const SizedBox(height: 26),
               Text(app.t('perm_title'), style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: t.ink, height: 1.1)),
               const SizedBox(height: 12),
@@ -118,15 +125,20 @@ class PermissionIntroScreen extends StatelessWidget {
                 onPressed: () async {
                   final p = await Geolocator.requestPermission();
                   app.setPermissionExplained(true);
-                  if (p == LocationPermission.whileInUse || p == LocationPermission.always) locationTick.value++;
+                  if (p == LocationPermission.whileInUse || p == LocationPermission.always) {
+                    app.setShare(true);
+                    locationTick.value++;
+                  }
                 },
                 child: Text(app.t('perm_allow')),
               ),
-              const SizedBox(height: 6),
-              Center(child: TextButton(
-                onPressed: () => app.setPermissionExplained(true),
-                child: Text(app.t('not_now')),
-              )),
+              const SizedBox(height: 8),
+              Center(
+                child: TextButton(
+                  onPressed: () => app.setPermissionExplained(true),
+                  child: Text(app.t('not_now'), style: TextStyle(color: t.inkSoft, fontWeight: FontWeight.w700)),
+                ),
+              ),
             ]),
           ),
         ),

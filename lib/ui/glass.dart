@@ -15,35 +15,78 @@ class Glass extends StatelessWidget {
   final double radius;
   final EdgeInsetsGeometry padding;
   final double blur;
-  final Color? tint;          // extra colour wash (e.g. line colour for a selected chip)
+  final bool blurEnabled;
+  final Color? tint; // extra colour wash (e.g. line colour for a selected chip)
   final bool shadow;
-  const Glass({super.key, required this.child, this.radius = Tok.rCard, this.padding = EdgeInsets.zero,
-      this.blur = 26, this.tint, this.shadow = true});
+  const Glass(
+      {super.key,
+      required this.child,
+      this.radius = Tok.rCard,
+      this.padding = EdgeInsets.zero,
+      this.blur = 18,
+      this.blurEnabled = true,
+      this.tint,
+      this.shadow = true});
 
-  Widget _maybeBlur(bool off, Widget w) =>
-      off ? w : BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur), child: w);
+  Widget _maybeBlur(bool off, Widget w) => off || !blurEnabled
+      ? w
+      : BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur), child: w);
 
   @override
   Widget build(BuildContext context) {
     final t = Tok.of(context);
     final r = BorderRadius.circular(radius);
-    return CustomPaint(
-      painter: shadow ? _ShadowPainter(r, t.glassShadow) : null,
-      child: ClipRRect(
-        borderRadius: r,
-        child: _maybeBlur(context.select<AppState, bool>((a) => a.reduceEffects), CustomPaint(
-            foregroundPainter: _RimPainter(r, t),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft, end: Alignment.bottomRight,
-                  colors: [
-                    tint == null ? t.glassFillA : Color.alphaBlend(tint!.withAlpha(t.dark ? 70 : 60), t.glassFillA),
-                    tint == null ? t.glassFillB : Color.alphaBlend(tint!.withAlpha(t.dark ? 36 : 30), t.glassFillB),
+    final reduceEffects =
+        context.select<AppState, bool>((a) => a.reduceEffects);
+    return RepaintBoundary(
+      child: CustomPaint(
+        painter: shadow ? _ShadowPainter(r, t.glassShadow) : null,
+        child: ClipRRect(
+          borderRadius: r,
+          child: _maybeBlur(
+            reduceEffects,
+            CustomPaint(
+              foregroundPainter: _RimPainter(r, t),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      tint == null
+                          ? t.glassFillA
+                          : Color.alphaBlend(
+                              tint!.withAlpha(t.dark ? 70 : 60), t.glassFillA),
+                      tint == null
+                          ? t.glassFillB
+                          : Color.alphaBlend(
+                              tint!.withAlpha(t.dark ? 36 : 30), t.glassFillB),
+                    ],
+                  ),
+                ),
+                child: Stack(
+                  fit: StackFit.passthrough,
+                  children: [
+                    if (!reduceEffects)
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: Opacity(
+                            opacity: t.dark ? 0.04 : 0.025,
+                            child: Image.asset(
+                              'assets/textures/glass_noise.png',
+                              fit: BoxFit.cover,
+                              repeat: ImageRepeat.repeat,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  const SizedBox.shrink(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    Padding(padding: padding, child: child),
                   ],
                 ),
               ),
-              child: Padding(padding: padding, child: child),
             ),
           ),
         ),
@@ -61,13 +104,18 @@ class _ShadowPainter extends CustomPainter {
     final rrect = r.toRRect(Offset.zero & size);
     canvas.save();
     // clip OUT the shape so the shadow never shows through the glass
-    canvas.clipPath(Path.combine(PathOperation.difference,
-        Path()..addRect((Offset.zero & size).inflate(80)), Path()..addRRect(rrect)));
-    canvas.drawShadow(Path()..addRRect(rrect.shift(const Offset(0, 6))), color, 18, true);
+    canvas.clipPath(Path.combine(
+        PathOperation.difference,
+        Path()..addRect((Offset.zero & size).inflate(80)),
+        Path()..addRRect(rrect)));
+    canvas.drawShadow(
+        Path()..addRRect(rrect.shift(const Offset(0, 6))), color, 18, true);
     canvas.restore();
   }
+
   @override
-  bool shouldRepaint(covariant _ShadowPainter old) => old.color != color || old.r != r;
+  bool shouldRepaint(covariant _ShadowPainter old) =>
+      old.color != color || old.r != r;
 }
 
 class _RimPainter extends CustomPainter {
@@ -83,24 +131,36 @@ class _RimPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2
       ..shader = LinearGradient(
-        begin: Alignment.topLeft, end: Alignment.bottomRight,
-        colors: [t.glassEdgeHi, t.glassEdgeLo, t.glassEdgeLo, t.glassEdgeHi.withAlpha(90)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          t.glassEdgeHi,
+          t.glassEdgeLo,
+          t.glassEdgeLo,
+          t.glassEdgeHi.withAlpha(90)
+        ],
         stops: const [0, 0.35, 0.7, 1],
       ).createShader(rect);
     canvas.drawRRect(rrect, rim);
     // soft specular band along the top
     final hi = Paint()
       ..shader = LinearGradient(
-        begin: Alignment.topCenter, end: Alignment.bottomCenter,
-        colors: [Colors.white.withAlpha(t.dark ? 34 : 90), Colors.white.withAlpha(0)],
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Colors.white.withAlpha(t.dark ? 34 : 90),
+          Colors.white.withAlpha(0)
+        ],
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height * 0.45));
     canvas.save();
     canvas.clipRRect(rrect);
     canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height * 0.45), hi);
     canvas.restore();
   }
+
   @override
-  bool shouldRepaint(covariant _RimPainter old) => old.t.dark != t.dark || old.r != r;
+  bool shouldRepaint(covariant _RimPainter old) =>
+      old.t.dark != t.dark || old.r != r;
 }
 
 /// Anything tappable on glass: springy press (scale), light haptic, 48 px minimum target.
@@ -108,7 +168,8 @@ class Pressable extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
   final bool haptic;
-  const Pressable({super.key, required this.child, this.onTap, this.haptic = true});
+  const Pressable(
+      {super.key, required this.child, this.onTap, this.haptic = true});
   @override
   State<Pressable> createState() => _PressableState();
 }
@@ -119,13 +180,16 @@ class _PressableState extends State<Pressable> {
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTapDown: widget.onTap == null ? null : (_) => setState(() => _down = true),
+      onTapDown:
+          widget.onTap == null ? null : (_) => setState(() => _down = true),
       onTapCancel: () => setState(() => _down = false),
       onTapUp: (_) => setState(() => _down = false),
-      onTap: widget.onTap == null ? null : () {
-        if (widget.haptic) HapticFeedback.selectionClick();
-        widget.onTap!();
-      },
+      onTap: widget.onTap == null
+          ? null
+          : () {
+              if (widget.haptic) HapticFeedback.selectionClick();
+              widget.onTap!();
+            },
       child: AnimatedScale(
         scale: _down ? 0.95 : 1,
         duration: const Duration(milliseconds: 140),
@@ -143,17 +207,31 @@ class GlassIconButton extends StatelessWidget {
   final String label;
   final double size;
   final Color? iconColor;
-  const GlassIconButton({super.key, required this.icon, required this.onTap, required this.label, this.size = 52, this.iconColor});
+  final bool blurEnabled;
+  const GlassIconButton(
+      {super.key,
+      required this.icon,
+      required this.onTap,
+      required this.label,
+      this.size = 52,
+      this.iconColor,
+      this.blurEnabled = true});
   @override
   Widget build(BuildContext context) {
     final t = Tok.of(context);
     return Semantics(
-      button: true, label: label,
+      button: true,
+      label: label,
       child: Pressable(
         onTap: onTap,
         child: SizedBox(
-          width: size, height: size,
-          child: Glass(radius: size / 2, blur: 22, child: Center(child: Icon(icon, size: 24, color: iconColor ?? t.ink))),
+          width: size,
+          height: size,
+          child: Glass(
+              radius: size / 2,
+              blurEnabled: blurEnabled,
+              child: Center(
+                  child: Icon(icon, size: 24, color: iconColor ?? t.ink))),
         ),
       ),
     );
@@ -166,17 +244,29 @@ class GlassPill extends StatelessWidget {
   final Color? tint;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
-  const GlassPill({super.key, required this.child, this.tint, this.onTap,
-      this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 10)});
+  final bool blurEnabled;
+  const GlassPill(
+      {super.key,
+      required this.child,
+      this.tint,
+      this.onTap,
+      this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      this.blurEnabled = true});
   @override
   Widget build(BuildContext context) {
-    final pill = Glass(radius: Tok.rPill, blur: 22, tint: tint, padding: padding, child: child);
+    final pill = Glass(
+        radius: Tok.rPill,
+        blurEnabled: blurEnabled,
+        tint: tint,
+        padding: padding,
+        child: child);
     return onTap == null ? pill : Pressable(onTap: onTap, child: pill);
   }
 }
 
 /// Bottom sheet that is itself glass. Content scrolls; a grabber sits on top.
-Future<T?> showGlassSheet<T>(BuildContext context, {required WidgetBuilder builder}) {
+Future<T?> showGlassSheet<T>(BuildContext context,
+    {required WidgetBuilder builder}) {
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
@@ -186,13 +276,19 @@ Future<T?> showGlassSheet<T>(BuildContext context, {required WidgetBuilder build
     builder: (ctx) => Padding(
       padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.82),
+        constraints:
+            BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.82),
         child: Glass(
-          radius: 32, blur: 34,
+          radius: 32,
+          blur: 34,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             const SizedBox(height: 10),
-            Container(width: 38, height: 5, decoration: BoxDecoration(
-                color: Tok.of(ctx).inkFaint, borderRadius: BorderRadius.circular(3))),
+            Container(
+                width: 38,
+                height: 5,
+                decoration: BoxDecoration(
+                    color: Tok.of(ctx).inkFaint,
+                    borderRadius: BorderRadius.circular(3))),
             Flexible(child: builder(ctx)),
           ]),
         ),
@@ -206,7 +302,11 @@ class GlassNavBar extends StatelessWidget {
   final int index;
   final List<(IconData, IconData, String)> items; // icon, selected icon, label
   final ValueChanged<int> onChanged;
-  const GlassNavBar({super.key, required this.index, required this.items, required this.onChanged});
+  const GlassNavBar(
+      {super.key,
+      required this.index,
+      required this.items,
+      required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -215,21 +315,33 @@ class GlassNavBar extends StatelessWidget {
     return SizedBox(
       height: 68,
       child: Glass(
-        radius: 34, blur: 30,
+        radius: 34,
         padding: const EdgeInsets.all(6),
         child: Stack(children: [
           AnimatedAlign(
             duration: const Duration(milliseconds: 420),
             curve: Curves.easeOutBack,
-            alignment: AlignmentDirectional(n == 1 ? 0 : -1 + 2 * index / (n - 1), 0),
+            alignment:
+                AlignmentDirectional(n == 1 ? 0 : -1 + 2 * index / (n - 1), 0),
             child: FractionallySizedBox(
-              widthFactor: 1 / n, heightFactor: 1,
+              widthFactor: 1 / n,
+              heightFactor: 1,
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(28),
-                  color: t.dark ? const Color(0x33FFFFFF) : const Color(0xCCFFFFFF),
-                  border: Border.all(color: t.dark ? const Color(0x40FFFFFF) : const Color(0x66FFFFFF), width: 0.8),
-                  boxShadow: [BoxShadow(color: t.accent.withAlpha(t.dark ? 40 : 36), blurRadius: 16)],
+                  color: t.dark
+                      ? const Color(0x33FFFFFF)
+                      : const Color(0xCCFFFFFF),
+                  border: Border.all(
+                      color: t.dark
+                          ? const Color(0x40FFFFFF)
+                          : const Color(0x66FFFFFF),
+                      width: 0.8),
+                  boxShadow: [
+                    BoxShadow(
+                        color: t.accent.withAlpha(t.dark ? 40 : 36),
+                        blurRadius: 16)
+                  ],
                 ),
               ),
             ),
@@ -238,20 +350,30 @@ class GlassNavBar extends StatelessWidget {
             for (var i = 0; i < n; i++)
               Expanded(
                 child: Semantics(
-                  button: true, selected: i == index, label: items[i].$3,
+                  button: true,
+                  selected: i == index,
+                  label: items[i].$3,
                   child: Pressable(
                     onTap: () => onChanged(i),
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 220),
-                        child: Icon(i == index ? items[i].$2 : items[i].$1, key: ValueKey(i == index),
-                            size: 24, color: i == index ? t.accent : t.inkSoft),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(items[i].$3, maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
-                              color: i == index ? t.accent : t.inkSoft)),
-                    ]),
+                    child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 220),
+                            child: Icon(i == index ? items[i].$2 : items[i].$1,
+                                key: ValueKey(i == index),
+                                size: 24,
+                                color: i == index ? t.accent : t.inkSoft),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(items[i].$3,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: i == index ? t.accent : t.inkSoft)),
+                        ]),
                   ),
                 ),
               ),
@@ -267,16 +389,38 @@ class AuroraBackground extends StatelessWidget {
   final Widget child;
   final Color? accentA;
   final Color? accentB;
-  const AuroraBackground({super.key, required this.child, this.accentA, this.accentB});
+  const AuroraBackground(
+      {super.key, required this.child, this.accentA, this.accentB});
   @override
   Widget build(BuildContext context) {
     final t = Tok.of(context);
     final a = accentA ?? t.accent, b = accentB ?? const Color(0xFF3B82F6);
     return Stack(fit: StackFit.expand, children: [
-      DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
-          begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [t.bgTop, t.bg]))),
-      Positioned(top: -120, left: -80, child: _Bloom(color: a.withAlpha(t.dark ? 90 : 70), size: 340)),
-      Positioned(bottom: -140, right: -100, child: _Bloom(color: b.withAlpha(t.dark ? 80 : 55), size: 380)),
+      DecoratedBox(
+          decoration: BoxDecoration(
+              gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [t.bgTop, t.bg]))),
+      Positioned.fill(
+        child: IgnorePointer(
+          child: Opacity(
+            opacity: t.dark ? 0.35 : 0.15,
+            child: const Image(
+              image: AssetImage('assets/textures/onboarding_bg.png'),
+              fit: BoxFit.cover,
+            ),
+          ),
+        ),
+      ),
+      Positioned(
+          top: -120,
+          left: -80,
+          child: _Bloom(color: a.withAlpha(t.dark ? 90 : 70), size: 340)),
+      Positioned(
+          bottom: -140,
+          right: -100,
+          child: _Bloom(color: b.withAlpha(t.dark ? 80 : 55), size: 380)),
       child,
     ]);
   }
@@ -289,8 +433,11 @@ class _Bloom extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IgnorePointer(
         child: Container(
-          width: size, height: size,
-          decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [color, color.withAlpha(0)])),
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(colors: [color, color.withAlpha(0)])),
         ),
       );
 }
